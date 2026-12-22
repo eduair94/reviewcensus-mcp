@@ -1,4 +1,6 @@
 # Trustpilot MCP server and Agent Skill, by ReviewCensus
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-eduair94-reviewcensus-mcp-762d5826/badge.svg)](https://www.tensorblock.co/mcp/servers/github-eduair94-reviewcensus-mcp-762d5826)
+
 
 Ask Claude, ChatGPT, Cursor or a script about any company's Trustpilot score and reviews. Nine read-only tools on a hosted
 [Model Context Protocol](https://modelcontextprotocol.io) server. **It works without a key**, so you can try it now.
