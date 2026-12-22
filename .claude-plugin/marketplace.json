@@ -1,0 +1,15 @@
+{
+  "name": "reviewcensus",
+  "owner": { "name": "ReviewCensus", "url": "https://reviewcensus.com" },
+  "metadata": { "description": "Trustpilot company data for Claude Code. Independent, not affiliated with Trustpilot A/S." },
+  "plugins": [
+    {
+      "name": "trustpilot-data",
+      "source": "./",
+      "description": "Agent Skill: Trustpilot scores, star splits, reviews and company search through the unofficial ReviewCensus API.",
+      "version": "1.0.0",
+      "category": "productivity",
+      "homepage": "https://reviewcensus.com/trustpilot-mcp-server"
+    }
+  ]
+}

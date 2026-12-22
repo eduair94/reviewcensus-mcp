@@ -1,0 +1,10 @@
+{
+  "name": "trustpilot-data",
+  "version": "1.0.0",
+  "description": "Look up any company's Trustpilot score, star split and recent reviews, search companies and list a category by country through the unofficial ReviewCensus API. Works without a key, with shortened answers.",
+  "author": { "name": "ReviewCensus", "url": "https://reviewcensus.com" },
+  "homepage": "https://reviewcensus.com/trustpilot-mcp-server",
+  "repository": "https://github.com/eduair94/reviewcensus-mcp",
+  "license": "MIT",
+  "keywords": ["trustpilot", "reviews", "reputation", "competitor-research", "market-research", "skill"]
+}

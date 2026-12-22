@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.reviewcensus/trustpilot",
+  "title": "ReviewCensus: Trustpilot data",
+  "description": "Unofficial Trustpilot data: find companies, read scores, star split and reviews. No key needed.",
+  "version": "1.0.0",
+  "websiteUrl": "https://reviewcensus.com/trustpilot-mcp-server",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://api.reviewcensus.com/mcp",
+      "headers": [
+        {
+          "name": "x-api-key",
+          "description": "Optional. Without a key the answers are short and hide people and contacts. Free trial key at https://reviewcensus.com/pricing",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

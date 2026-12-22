@@ -1,0 +1,8 @@
+{
+  "name": "trustpilot-data",
+  "version": "1.0.0",
+  "description": "Trustpilot scores and reviews of any company, by ReviewCensus. Unofficial. Works without a key.",
+  "mcpServers": {
+    "trustpilot": { "httpUrl": "https://api.reviewcensus.com/mcp" }
+  }
+}
