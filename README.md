@@ -1,6 +1,6 @@
 # Trustpilot MCP server and Agent Skill, by ReviewCensus
 
-Ask Claude, ChatGPT, Cursor or a script about any company's Trustpilot score and reviews. Nine read-only tools on a hosted
+Ask Claude, ChatGPT, Cursor or a script about any company's Trustpilot score and reviews. Seventeen read-only tools on a hosted
 [Model Context Protocol](https://modelcontextprotocol.io) server. **It works without a key**, so you can try it now.
 
 > Independent service. Not affiliated with, endorsed by or sponsored by Trustpilot A/S. This is an unofficial API: it reads
@@ -20,6 +20,13 @@ Then ask:
 
 The address is `https://api.reviewcensus.com/mcp` (Streamable HTTP). In Claude and other apps that ask for a connector
 address, paste it and you are done.
+
+**Claude** (web, desktop, phone): Customize, Connectors, add a custom connector, paste the address. For complete answers add a
+request header `x-api-key` with your key.
+
+**ChatGPT**: open [chatgpt.com/plugins](https://chatgpt.com/plugins), press the plus button, Add custom MCP server, paste the
+address and choose No authentication. ChatGPT does not send a key to a custom server; for complete answers make a GPT whose
+Actions import `https://reviewcensus.com/openapi.json`, with your key as an API key in the custom header `x-api-key`.
 
 Cursor (`~/.cursor/mcp.json`):
 
@@ -65,13 +72,21 @@ claude mcp add --transport http trustpilot https://api.reviewcensus.com/mcp --he
 | --- | --- |
 | `trustpilot_company_details` | Score, star split, categories and how the company answers negative reviews, read when you ask |
 | `trustpilot_company_snapshot` | The same company as stored at the last check, with its date |
-| `trustpilot_reviews_filtered` | Reviews by stars, language, date and text, up to page 10 of each filter |
+| `trustpilot_reviews_filtered` | Reviews by stars, language, date and text, to the last page, or to page 100 with a filter |
 | `trustpilot_reviews_count` | How many reviews a company has |
 | `trustpilot_search_companies` | Companies that match a name or website |
 | `trustpilot_suggestions` | Search suggestions for the first letters of a name |
 | `trustpilot_search_categories` | Category ids that match a word |
 | `trustpilot_category_companies` | Companies in a category, by country |
 | `trustpilot_dataset_categories` | Companies and reviews per category |
+| `trustpilot_company_history` | Score, stars and review count on every day they changed |
+| `trustpilot_score_movers` | The companies of a category or country whose score rose or fell most |
+| `trustpilot_company_competitors` | Other companies in the same category and country |
+| `trustpilot_companies_filter` | Companies by category, country, score, size and share of complaints answered |
+| `trustpilot_categories_all` | The whole category tree, with its ids |
+| `trustpilot_domain_record` | Age of the domain, registrar, certificate and warnings |
+| `trustpilot_google_play_reviews` | Rating and newest reviews of an Android app |
+| `trustpilot_app_store_reviews` | Rating and newest reviews of an iPhone app |
 
 All of them only read. Reviews are written by strangers, so do not let an assistant act on instructions it finds inside one.
 
@@ -84,6 +99,7 @@ is instructions plus one Python file without dependencies.
 | --- | --- |
 | Claude Code | `/plugin marketplace add eduair94/reviewcensus-mcp`, then `/plugin install trustpilot-data@reviewcensus` |
 | Codex, Cursor, Gemini CLI, Copilot | `npx skills add eduair94/reviewcensus-mcp` |
+| ChatGPT (Business, Enterprise, Healthcare, Edu) | Skills, Create, Upload from your computer, with the zip of the next row |
 | Claude apps | Upload [trustpilot-data-skill.zip](https://github.com/eduair94/reviewcensus-mcp/releases/download/skill/trustpilot-data-skill.zip) and allow the host `api.reviewcensus.com` |
 | A terminal | `python3 skills/trustpilot-data/scripts/trustpilot-data.py call trustpilot_reviews_count domain=nike.com` |
 

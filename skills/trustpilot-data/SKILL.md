@@ -1,11 +1,11 @@
 ---
 name: trustpilot-data
-description: Look up any company's Trustpilot score, star split, review count and recent reviews, search companies by name, and list the companies of a Trustpilot category by country, through the unofficial ReviewCensus API (reviewcensus.com). Use when the user asks "what do people say about this shop?", "is this company trustworthy?", "compare the Trustpilot scores of X and Y", wants to check a supplier or seller before paying, read a competitor's one star reviews, watch a brand for new bad reviews, find companies with poor scores in a sector, or needs Trustpilot data in a script. Also for "opiniones de Trustpilot", "qué puntaje tiene esta empresa", "avis Trustpilot", "Trustpilot Bewertungen". Works without a key, with shortened answers.
+description: Look up any company's Trustpilot score, star split, review count and recent reviews, see how its score changed, find its competitors, search companies by name, and filter companies by category, country and score, through the unofficial ReviewCensus API (reviewcensus.com). Use when the user asks "what do people say about this shop?", "is this company trustworthy?", "compare the Trustpilot scores of X and Y", wants to check a supplier or seller before paying, read a competitor's one star reviews, watch a brand for new bad reviews, find companies with poor scores in a sector, see whose score fell this month, check how old a shop's domain is, read App Store or Google Play reviews, or needs Trustpilot data in a script. Also for "opiniones de Trustpilot", "qué puntaje tiene esta empresa", "avis Trustpilot", "Trustpilot Bewertungen". Works without a key, with shortened answers.
 license: MIT
 compatibility: Needs Python 3.8+ (standard library only) and outbound HTTPS to api.reviewcensus.com. The REVIEWCENSUS_KEY environment variable is optional.
 metadata:
   author: reviewcensus.com
-  version: "1.0.0"
+  version: "1.1.0"
   homepage: https://reviewcensus.com
   docs: https://reviewcensus.com/docs
 ---
@@ -31,13 +31,20 @@ python3 scripts/trustpilot-data.py call trustpilot_company_details domain=nike.c
 | The same from the last stored check, faster | `trustpilot_company_snapshot domain=nike.com` |
 | What reviews say | `trustpilot_reviews_filtered domain=nike.com stars=1,2 date=last30days languages=en` |
 | Only how many reviews there are | `trustpilot_reviews_count domain=nike.com` |
+| How the score got where it is | `trustpilot_company_history domain=nike.com sinceDays=90` |
+| Who rose or fell most lately | `trustpilot_score_movers category=bank country=GB direction=down` |
+| Its competitors | `trustpilot_company_competitors domain=nike.com` |
+| Whether a shop is new or looks odd | `trustpilot_domain_record domain=nike.com` |
+| Reviews of the company's app | `trustpilot_google_play_reviews appId=com.nike.omega`, `trustpilot_app_store_reviews appId=1095459556` |
 | The website of a company they named | `trustpilot_search_companies query=nike sortBy=relevance` |
 | Companies in a sector | `trustpilot_search_categories query=bank`, then `trustpilot_category_companies categoryId=bank country=GB` |
+| Companies by score, size and replies | `trustpilot_companies_filter category=pet_store country=GB maxTrustScore=3 minReviews=500` |
+| Every category and its id | `trustpilot_categories_all` |
 | The largest categories | `trustpilot_dataset_categories limit=10` |
 
 A company is named by its website. If the user gives a name, search first and say which website you used: different
-companies share names. Reviews come 20 to a page, up to page 10 of each filter. Narrow the stars, language or date to go
-further back.
+companies share names. Reviews come 20 to a page. Without filters the pages go on to the first review; with filters they
+end at page 100, so narrow the stars, language or date to go further back. The answer says how many pages there are.
 
 ## 2. Key and limits
 

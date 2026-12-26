@@ -7,7 +7,7 @@
       "name": "trustpilot-data",
       "source": "./",
       "description": "Agent Skill: Trustpilot scores, star splits, reviews and company search through the unofficial ReviewCensus API.",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "category": "productivity",
       "homepage": "https://reviewcensus.com/trustpilot-mcp-server"
     }

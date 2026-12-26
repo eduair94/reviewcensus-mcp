@@ -16,6 +16,14 @@ OpenAPI file: <https://api.reviewcensus.com/openapi.json>.
 | `trustpilot_search_categories` | `/trustpilot/categories/search?query=` |
 | `trustpilot_category_companies` | `/trustpilot/category/{categoryId}/companies?country=&page=&sort=` |
 | `trustpilot_dataset_categories` | `/trustpilot/insights/categories/summary?limit=` |
+| `trustpilot_company_history` | `/trustpilot/company/history?domain=&sinceDays=` |
+| `trustpilot_score_movers` | `/trustpilot/data/movers?category=&country=&windowDays=&direction=&minReviews=&limit=` |
+| `trustpilot_company_competitors` | `/trustpilot/company/competitors?domain=&sameCountry=&page=&limit=` |
+| `trustpilot_companies_filter` | `/trustpilot/data/leads?category=&country=&minTrustScore=&maxTrustScore=&minReviews=&maxReviews=&maxReplyPercentage=&sortBy=&order=&page=&limit=` |
+| `trustpilot_categories_all` | `/trustpilot/categories/all` |
+| `trustpilot_domain_record` | `/trustpilot/domain/intelligence?domain=` |
+| `trustpilot_google_play_reviews` | `/trustpilot/google-play/reviews?appId=&language=&country=&limit=` |
+| `trustpilot_app_store_reviews` | `/trustpilot/app-store/reviews?appId=&country=` |
 
 ```bash
 curl "https://api.reviewcensus.com/trustpilot/company/details?domain=nike.com" -H "x-api-key: $REVIEWCENSUS_KEY"
@@ -53,5 +61,8 @@ reasons and count them. Do not quote reviewer names.
 **Morning check of a brand.** `trustpilot_reviews_count`, compare it with yesterday's number, and only when it grew ask for
 `trustpilot_reviews_filtered sort=recency`.
 
-**Companies that need help with reviews.** `trustpilot_search_categories`, then `trustpilot_category_companies` with a
-country. Keep those with a low score and many reviews, and read `replyBehavior` in the details of the best few.
+**Companies that need help with reviews.** `trustpilot_search_categories` for the id, then `trustpilot_companies_filter`
+with that category, a country, `maxTrustScore=3` and `minReviews=500`.
+
+**What happened to a score.** `trustpilot_company_history`, find the days it moved, then `trustpilot_reviews_filtered` for
+those weeks. Say when we first read the company: before that day there is no history.
