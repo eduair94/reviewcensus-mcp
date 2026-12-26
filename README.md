@@ -26,8 +26,7 @@ request header `x-api-key` with your key.
 
 **ChatGPT**: open [chatgpt.com/plugins](https://chatgpt.com/plugins), press the plus button, Add custom MCP server, paste the
 address and choose OAuth. Our page opens: put your key in and allow ChatGPT, which never gets to see the key. To try it
-without a key, choose No authentication. In a GPT of your own, import `https://reviewcensus.com/openapi.json` under Actions and
-set your key as an API key in the custom header `x-api-key`.
+without a key, choose No authentication.
 
 Cursor (`~/.cursor/mcp.json`):
 
