@@ -1,6 +1,6 @@
 {
   "name": "reviewcensus",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Trustpilot scores, reviews, score history and company lists: a typed client and a local MCP server for Claude, Cursor and other AI apps, with no dependencies.",
   "type": "module",
   "main": "./dist/index.cjs",

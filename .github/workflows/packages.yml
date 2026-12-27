@@ -3,8 +3,6 @@ name: Packages
 # Tests npm/ and python/, and publishes the versions that npm and PyPI do not have yet. To release: raise the version in
 # npm/package.json and npm/src/client.ts, or in python/pyproject.toml and python/src/reviewcensus/client.py, and push to main.
 # No tokens: both registries trust this repository and this file (`packages.yml`, no environment).
-# npm accepts that only for a package that exists: its first version goes out with a token that lasts days, in the secret
-# NPM_TOKEN. Delete the secret after it.
 
 on:
   push:
@@ -110,17 +108,9 @@ jobs:
         with:
           name: npm
           path: package
-      - env:
-          FIRST_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
+      - run: |
           version=$(node -p "require('./npm/package.json').version")
-          if ! npm view reviewcensus version > /dev/null 2>&1; then
-            if [ -z "$FIRST_TOKEN" ]; then
-              echo "::error::reviewcensus is not on npm yet: its first version needs the secret NPM_TOKEN"
-              exit 1
-            fi
-            NODE_AUTH_TOKEN="$FIRST_TOKEN" npm publish ./package/*.tgz --ignore-scripts --provenance
-          elif npm view "reviewcensus@$version" version 2> /dev/null | grep -q .; then
+          if npm view "reviewcensus@$version" version 2> /dev/null | grep -q .; then
             echo "reviewcensus@$version is already on npm"
           else
             npm publish ./package/*.tgz --ignore-scripts
