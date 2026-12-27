@@ -3,8 +3,58 @@
   "name": "com.reviewcensus/trustpilot",
   "title": "ReviewCensus: Trustpilot data",
   "description": "Unofficial Trustpilot data: find companies, read scores, star split and reviews. No key needed.",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "websiteUrl": "https://reviewcensus.com/trustpilot-mcp-server",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "reviewcensus",
+      "version": "1.0.0",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ],
+      "environmentVariables": [
+        {
+          "name": "REVIEWCENSUS_KEY",
+          "description": "Optional. Without a key the answers are short. Free trial key: https://reviewcensus.com/pricing",
+          "isRequired": false,
+          "isSecret": true,
+          "format": "string"
+        }
+      ]
+    },
+    {
+      "registryType": "pypi",
+      "identifier": "reviewcensus",
+      "version": "1.0.0",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ],
+      "environmentVariables": [
+        {
+          "name": "REVIEWCENSUS_KEY",
+          "description": "Optional. Without a key the answers are short. Free trial key: https://reviewcensus.com/pricing",
+          "isRequired": false,
+          "isSecret": true,
+          "format": "string"
+        }
+      ]
+    }
+  ],
   "remotes": [
     {
       "type": "streamable-http",
@@ -12,7 +62,7 @@
       "headers": [
         {
           "name": "x-api-key",
-          "description": "Optional. Without a key the answers are short and hide people and contacts. Free trial key at https://reviewcensus.com/pricing",
+          "description": "Optional. Without a key the answers are short. Free trial key: https://reviewcensus.com/pricing",
           "isRequired": false,
           "isSecret": true
         }

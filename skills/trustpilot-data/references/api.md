@@ -24,6 +24,7 @@ OpenAPI file: <https://api.reviewcensus.com/openapi.json>.
 | `trustpilot_domain_record` | `/trustpilot/domain/intelligence?domain=` |
 | `trustpilot_google_play_reviews` | `/trustpilot/google-play/reviews?appId=&language=&country=&limit=` |
 | `trustpilot_app_store_reviews` | `/trustpilot/app-store/reviews?appId=&country=` |
+| `trustpilot_usage` | `/trustpilot/usage?days=` (7, 30 or 90; free) |
 
 ```bash
 curl "https://api.reviewcensus.com/trustpilot/company/details?domain=nike.com" -H "x-api-key: $REVIEWCENSUS_KEY"

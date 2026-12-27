@@ -17,7 +17,7 @@ import urllib.request
 URL = "https://api.reviewcensus.com/mcp"
 KEY_ENV = "REVIEWCENSUS_KEY"
 KEY_HELP = "Free trial key: https://reviewcensus.com/start?plan=trial"
-AGENT = "trustpilot-data-skill/1.1.0"
+AGENT = "trustpilot-data-skill/1.2.0"
 KEY_REQUIRED = False
 
 

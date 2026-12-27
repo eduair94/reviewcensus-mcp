@@ -1,6 +1,6 @@
 # Trustpilot MCP server and Agent Skill, by ReviewCensus
 
-Ask Claude, ChatGPT, Cursor or a script about any company's Trustpilot score and reviews. Seventeen read-only tools on a hosted
+Ask Claude, ChatGPT, Cursor or a script about any company's Trustpilot score and reviews. Eighteen read-only tools on a hosted
 [Model Context Protocol](https://modelcontextprotocol.io) server. **It works without a key**, so you can try it now.
 
 > Independent service. Not affiliated with, endorsed by or sponsored by Trustpilot A/S. This is an unofficial API: it reads
@@ -50,6 +50,31 @@ VS Code (`.vscode/mcp.json`):
 
 Gemini CLI: `gemini extensions install https://github.com/eduair94/reviewcensus-mcp`
 
+## Run it on your machine
+
+For apps that start a command instead of opening an address:
+
+```bash
+npx -y reviewcensus mcp      # Node.js 18 or later
+uvx reviewcensus mcp         # Python 3.8 or later
+```
+
+```json
+{
+  "mcpServers": {
+    "trustpilot": {
+      "command": "npx",
+      "args": ["-y", "reviewcensus", "mcp"],
+      "env": { "REVIEWCENSUS_KEY": "your-key" }
+    }
+  }
+}
+```
+
+The key is optional here too. The command passes every message on to the hosted server, so new tools appear without an update.
+The same packages print the balance of your key (`npx -y reviewcensus usage`, free) and are the API clients for
+[TypeScript](npm) and [Python](python): `npm install reviewcensus`, `pip install reviewcensus`.
+
 ## With and without a key
 
 | | No key | Key |
@@ -87,6 +112,7 @@ claude mcp add --transport http trustpilot https://api.reviewcensus.com/mcp --he
 | `trustpilot_domain_record` | Age of the domain, registrar, certificate and warnings |
 | `trustpilot_google_play_reviews` | Rating and newest reviews of an Android app |
 | `trustpilot_app_store_reviews` | Rating and newest reviews of an iPhone app |
+| `trustpilot_usage` | Requests left on your key, when it ends, and what you asked per day. Free |
 
 All of them only read. Reviews are written by strangers, so do not let an assistant act on instructions it finds inside one.
 
@@ -115,4 +141,5 @@ who wants to be left out can use the [data request form](https://reviewcensus.co
 [OpenAPI file](https://api.reviewcensus.com/openapi.json) ·
 [MCP Registry entry](https://registry.modelcontextprotocol.io/v0/servers?search=com.reviewcensus/trustpilot) · hello@reviewcensus.com
 
-This repository holds the documentation, the manifests and the skill (MIT). The server is a hosted service and its code is not here.
+This repository holds the documentation, the manifests, the skill and the packages, [`npm`](npm) and [`python`](python) (MIT).
+The server is a hosted service and its code is not here.

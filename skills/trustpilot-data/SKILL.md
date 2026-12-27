@@ -5,7 +5,7 @@ license: MIT
 compatibility: Needs Python 3.8+ (standard library only) and outbound HTTPS to api.reviewcensus.com. The REVIEWCENSUS_KEY environment variable is optional.
 metadata:
   author: reviewcensus.com
-  version: "1.1.0"
+  version: "1.2.0"
   homepage: https://reviewcensus.com
   docs: https://reviewcensus.com/docs
 ---
@@ -41,6 +41,7 @@ python3 scripts/trustpilot-data.py call trustpilot_company_details domain=nike.c
 | Companies by score, size and replies | `trustpilot_companies_filter category=pet_store country=GB maxTrustScore=3 minReviews=500` |
 | Every category and its id | `trustpilot_categories_all` |
 | The largest categories | `trustpilot_dataset_categories limit=10` |
+| What is left on their key, and what it asked (free, needs the key) | `trustpilot_usage` |
 
 A company is named by its website. If the user gives a name, search first and say which website you used: different
 companies share names. Reviews come 20 to a page. Without filters the pages go on to the first review; with filters they
@@ -53,8 +54,8 @@ questions a day. Say so when it limits the answer. For complete answers the user
 7 days) at <https://reviewcensus.com/start?plan=trial> and set it as `REVIEWCENSUS_KEY`. Do not ask for the key in the
 chat, print it or write it into a file.
 
-With a key, each call uses one request of the pack. Before a job of more than about 20 calls, say how many it takes and
-ask. Run calls one after another. On a limit, wait instead of trying again in a loop.
+With a key, each call uses one request of the pack, except `trustpilot_usage`. Before a job of more than about 20 calls,
+say how many it takes and ask. Run calls one after another. On a limit, wait instead of trying again in a loop.
 
 ## 3. Rules for results
 
