@@ -132,7 +132,7 @@ describe('requests', () => {
   });
 
   it('are not repeated when the time runs out, whatever name the error has', async () => {
-    // Node before 18.13 rejects with an AbortError.
+    // Not every `fetch` rejects with the reason of the signal.
     let asked = 0;
     const fetch = (_url: string, init: RequestInit) =>
       new Promise<Response>((_resolve, reject) => {

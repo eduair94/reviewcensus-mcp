@@ -97,7 +97,7 @@ A `domain` is the website of the company; any address of it works, also the one 
 of reviews ends at page 100.
 
 A refused request throws `ReviewCensusError` with `code`, `status` and the reason in `message`. When the API is busy the
-client waits and asks again, twice at most; `new ReviewCensus({ retries: 0 })` turns that off. Node 18 or later.
+client waits and asks again, twice at most; `new ReviewCensus({ retries: 0 })` turns that off. Node 22 or later.
 
 Do not put your key in the code of a web page: everyone who opens it can read the key. What the data may be used for is in the
 [acceptable use](https://reviewcensus.com/legal/acceptable-use).

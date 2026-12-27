@@ -18,7 +18,7 @@ export default defineConfig([
     entry: ['src/cli.ts'],
     format: ['esm'],
     platform: 'node',
-    target: 'node18',
+    target: 'node22',
     banner: { js: '#!/usr/bin/env node' },
   },
 ]);

@@ -55,7 +55,7 @@ Gemini CLI: `gemini extensions install https://github.com/eduair94/reviewcensus-
 For apps that start a command instead of opening an address:
 
 ```bash
-npx -y reviewcensus mcp      # Node.js 18 or later
+npx -y reviewcensus mcp      # Node.js 22 or later
 uvx reviewcensus mcp         # Python 3.8 or later
 ```
 
