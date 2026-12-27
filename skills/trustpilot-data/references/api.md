@@ -50,11 +50,15 @@ curl -X POST https://reviewcensus.com/api/agent/orders/status -H "content-type: 
   -d '{"orderId":"ORDER_ID","token":"TOKEN"}'
 ```
 
-The first gives `orderId`, `token`, `amount` and `payUrl`; the second, every 10 seconds, gives `apiKey` once `status` is `paid`.
+The answers are under `data`: `{"success":true,"data":{...}}`. In it, the first gives `orderId`, `token`, `amount` and `payUrl`;
+the second, every 10 seconds, gives `apiKey` once `status` is `paid`, and until then a `note` that says what to do.
+
+A refusal here is `{"success":false,"code":"AMOUNT_NOT_SOLD","error":"..."}`: `code` for programs, `error` to read. With
+`TOO_MANY` (429), ask again after `retryAfterSeconds` and do not open another order: it says nothing about the payment.
 
 ## Errors
 
-Refusals look like `{"error":{"code":"key","message":"..."}}`.
+Refusals look like `{"error":{"code":"key","message":"..."}}`, except those of the buying requests above.
 
 | Status | Meaning | Counted |
 | --- | --- | --- |
