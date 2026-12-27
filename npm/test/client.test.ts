@@ -184,8 +184,9 @@ describe('requests', () => {
     await expect(client([], { fetch: stalled, timeoutMs: 20 }).api.categories()).rejects.toMatchObject({
       code: 'timeout',
     });
-    const mine = AbortSignal.timeout(20);
-    await expect(client([], { fetch: stalled }).api.categories({ signal: mine })).rejects.toBe(mine.reason);
+    const [mine, reason] = [new AbortController(), new Error('stopped')];
+    setTimeout(() => mine.abort(reason), 20);
+    await expect(client([], { fetch: stalled }).api.categories({ signal: mine.signal })).rejects.toBe(reason);
   });
 
   it('never follow a redirect with the key', async () => {
