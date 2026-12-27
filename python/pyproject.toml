@@ -1,0 +1,60 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "reviewcensus"
+version = "1.0.0"
+description = "Trustpilot scores, reviews, score history and company lists: a client and a local MCP server for Claude, Cursor and other AI apps, with no dependencies."
+readme = "README.md"
+requires-python = ">=3.8"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "ReviewCensus", email = "hello@reviewcensus.com" }]
+keywords = [
+    "trustpilot",
+    "trustpilot-api",
+    "trustpilot-reviews",
+    "reviews",
+    "reputation",
+    "company-data",
+    "competitor-research",
+    "mcp",
+    "mcp-server",
+    "claude",
+    "sdk",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Typing :: Typed",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7", "mypy>=1.8"]
+
+[project.scripts]
+reviewcensus = "reviewcensus.cli:main"
+
+[project.urls]
+Homepage = "https://reviewcensus.com"
+Documentation = "https://reviewcensus.com/docs"
+Repository = "https://github.com/eduair94/reviewcensus-mcp"
+Issues = "https://github.com/eduair94/reviewcensus-mcp/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/reviewcensus"]
+
+[tool.hatch.build.targets.sdist]
+include = ["/src", "/tests", "/README.md", "/LICENSE"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+files = ["src"]

@@ -1,0 +1,125 @@
+name: Packages
+
+# Tests npm/ and python/, and publishes the versions that npm and PyPI do not have yet. To release: raise the version in
+# npm/package.json and npm/src/client.ts, or in python/pyproject.toml and python/src/reviewcensus/client.py, and push to main.
+# No tokens: both registries trust this repository and this file (`packages.yml`, no environment).
+# npm accepts that only for a package that exists, so its first version is published by hand from npm/.
+
+on:
+  push:
+    branches: [main]
+    paths: ['npm/**', 'python/**', '.github/workflows/packages.yml']
+  pull_request:
+    paths: ['npm/**', 'python/**', '.github/workflows/packages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: packages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  npm:
+    name: Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [18, 24]
+    defaults:
+      run:
+        working-directory: npm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: npm/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: The command answers as an app would ask
+        run: |
+          printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}' '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | node dist/cli.js mcp | tee /dev/stderr | grep -q trustpilot_reviews_count
+
+  python:
+    name: Python ${{ matrix.python }}
+    # ubuntu-latest no longer has Python 3.8 for setup-python.
+    runs-on: ${{ matrix.python == '3.8' && 'ubuntu-24.04' || 'ubuntu-latest' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.8', '3.13']
+    defaults:
+      run:
+        working-directory: python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -e '.[dev]'
+      - run: python -m pytest
+      - run: python -m mypy
+        if: matrix.python == '3.13'
+      - name: The command answers as an app would ask
+        run: |
+          printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}' '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | reviewcensus mcp | tee /dev/stderr | grep -q trustpilot_reviews_count
+
+  publish-npm:
+    name: Publish to npm
+    needs: npm
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: npm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm install -g npm@11
+      - run: |
+          version=$(node -p "require('./package.json').version")
+          if ! npm view reviewcensus version > /dev/null 2>&1; then
+            echo "::warning::reviewcensus is not on npm yet: its first version is published by hand from npm/"
+          elif npm view "reviewcensus@$version" version 2> /dev/null | grep -q .; then
+            echo "reviewcensus@$version is already on npm"
+          else
+            npm ci && npm publish
+          fi
+
+  publish-pypi:
+    name: Publish to PyPI
+    needs: python
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - id: version
+        working-directory: python
+        run: |
+          version=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
+          code=$(curl -s -o /dev/null -w '%{http_code}' "https://pypi.org/pypi/reviewcensus/$version/json")
+          echo "reviewcensus $version on PyPI: $code"
+          echo "new=$([ "$code" = 404 ] && echo yes || echo no)" >> "$GITHUB_OUTPUT"
+          python -m pip install build && python -m build
+      - if: steps.version.outputs.new == 'yes'
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: python/dist
