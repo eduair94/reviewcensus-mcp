@@ -7,7 +7,8 @@ name: Packages
 
 on:
   push:
-    branches: [main]
+    # Only main publishes.
+    branches: [main, 'release/**']
     paths: ['npm/**', 'python/**', '.github/workflows/packages.yml']
   pull_request:
     paths: ['npm/**', 'python/**', '.github/workflows/packages.yml']
@@ -27,7 +28,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: [18, 24]
+        # 18.12.0 names the error of a request that takes too long in another way than the later ones.
+        node: ['18.12.0', '24']
     defaults:
       run:
         working-directory: npm
@@ -45,6 +47,16 @@ jobs:
       - name: The command answers as an app would ask
         run: |
           printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}' '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | node dist/cli.js mcp | tee /dev/stderr | grep -q trustpilot_reviews_count
+
+      # Packed here and not where it is published: the code of the tools must not run next to the right to publish.
+      - if: matrix.node == '24'
+        run: npm pack --ignore-scripts
+      - if: matrix.node == '24'
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm
+          path: npm/*.tgz
+          if-no-files-found: error
 
   python:
     name: Python ${{ matrix.python }}
@@ -70,6 +82,15 @@ jobs:
         run: |
           printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}' '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | reviewcensus mcp | tee /dev/stderr | grep -q trustpilot_reviews_count
 
+      - if: matrix.python == '3.13'
+        run: python -m pip install build && python -m build
+      - if: matrix.python == '3.13'
+        uses: actions/upload-artifact@v4
+        with:
+          name: python
+          path: python/dist
+          if-no-files-found: error
+
   publish-npm:
     name: Publish to npm
     needs: npm
@@ -78,24 +99,24 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    defaults:
-      run:
-        working-directory: npm
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
-      - run: npm install -g npm@11
+      - uses: actions/download-artifact@v4
+        with:
+          name: npm
+          path: package
       - run: |
-          version=$(node -p "require('./package.json').version")
+          version=$(node -p "require('./npm/package.json').version")
           if ! npm view reviewcensus version > /dev/null 2>&1; then
             echo "::warning::reviewcensus is not on npm yet: its first version is published by hand from npm/"
           elif npm view "reviewcensus@$version" version 2> /dev/null | grep -q .; then
             echo "reviewcensus@$version is already on npm"
           else
-            npm ci && npm publish
+            npm publish ./package/*.tgz --ignore-scripts
           fi
 
   publish-pypi:
@@ -118,8 +139,12 @@ jobs:
           code=$(curl -s -o /dev/null -w '%{http_code}' "https://pypi.org/pypi/reviewcensus/$version/json")
           echo "reviewcensus $version on PyPI: $code"
           echo "new=$([ "$code" = 404 ] && echo yes || echo no)" >> "$GITHUB_OUTPUT"
-          python -m pip install build && python -m build
+      - if: steps.version.outputs.new == 'yes'
+        uses: actions/download-artifact@v4
+        with:
+          name: python
+          path: dist
       - if: steps.version.outputs.new == 'yes'
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
-          packages-dir: python/dist
+          packages-dir: dist

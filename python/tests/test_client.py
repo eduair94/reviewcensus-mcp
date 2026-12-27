@@ -121,10 +121,23 @@ def test_a_request_that_takes_too_long_is_not_asked_again() -> None:
         assert len(calls) == 1
 
 
-def test_a_connection_that_breaks_is_asked_again() -> None:
-    api, calls = client(http.client.RemoteDisconnected("closed"), http.client.BadStatusLine("?"), answer({"a": 1}))
+def test_a_connection_that_breaks_is_not_asked_again() -> None:
+    for error in (http.client.RemoteDisconnected("closed"), http.client.BadStatusLine("?"), ConnectionResetError("reset")):
+        api, calls = client(error, answer({"a": 1}))
+        with pytest.raises(ReviewCensusError) as caught:
+            api.categories()
+        assert (caught.value.code, len(calls)) == ("network", 1)
+
+
+def test_only_a_503_is_asked_again_of_the_errors_of_a_server() -> None:
+    api, calls = client((503, {}, b"<html>"), answer({"a": 1}))
     assert api.categories() == {"a": 1}
-    assert len(calls) == 3
+    assert len(calls) == 2
+    for status in (500, 502, 504):
+        api, calls = client((status, {}, b"<html>"), answer({"a": 1}))
+        with pytest.raises(ReviewCensusError, match=f"HTTP {status}"):
+            api.categories()
+        assert len(calls) == 1
 
 
 def test_an_answer_cut_on_the_way_is_not_asked_again() -> None:

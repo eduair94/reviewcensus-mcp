@@ -46,10 +46,16 @@ Apps that accept an address can use that one directly.
 REVIEWCENSUS_KEY=your-key npx -y reviewcensus usage
 ```
 
+In PowerShell: `$env:REVIEWCENSUS_KEY="your-key"; npx -y reviewcensus usage`
+
 Requests left, when the key ends, how long the balance lasts, and what you asked per day. It is free. In code it is
 `usage()`, and in an AI app the tool `trustpilot_usage`.
 
 ## In your code
+
+An answer uses one request. So does "not found" (404): a company that is not on Trustpilot, or a page past the last one.
+What the API refuses or cannot read uses none. When an answer is lost on the way it may have been counted, so the client
+does not ask again.
 
 The API needs a key. A [trial key](https://reviewcensus.com/start?plan=trial) gives 100 requests for 7 days, free and without
 a card. For more, see the [prices](https://reviewcensus.com/pricing).

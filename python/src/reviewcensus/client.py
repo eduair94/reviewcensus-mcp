@@ -72,7 +72,7 @@ class ReviewCensus:
     """Trustpilot scores, reviews and company lists.
 
     ``api_key`` defaults to the variable ``REVIEWCENSUS_KEY``. ``retries`` is how often a request is repeated when the API
-    is busy or does not answer; a refused one is not counted.
+    is busy or cannot be reached; one that may have been counted is never repeated.
     """
 
     def __init__(
@@ -312,16 +312,19 @@ class ReviewCensus:
             except (OSError, http.client.HTTPException) as error:
                 # Before Python 3.10 a socket that waits too long has an error of its own.
                 timed_out = isinstance(getattr(error, "reason", error), (TimeoutError, socket.timeout))
-                if last or timed_out:
+                # An error with a reason is of a connection that did not open. Once the request left, the API may have
+                # counted it: asking again would count twice.
+                if last or timed_out or not isinstance(error, urllib.error.URLError):
                     raise ReviewCensusError(f"Could not reach the API: {error}", "network") from error
             else:
                 if "x-requests-left" in headers:
                     self.requests_left = int(headers["x-requests-left"])
                 if 200 <= status < 300:
                     return _parsed(body, status)
-                # Without retry-after, 429 means that the key has no requests left.
+                # Only 503 and a 429 that says when to come back are sure to be free. Without retry-after, 429 means that the
+                # key has no requests left.
                 after = headers.get("retry-after", "")
-                if last or not (status >= 500 or (status == 429 and after.isdigit())):
+                if last or not (status == 503 or (status == 429 and after.isdigit())):
                     raise _refusal(status, body)
                 if after.isdigit():
                     wait = min(float(after), 60.0)

@@ -10,6 +10,7 @@ Standard library only.
 
 from __future__ import annotations
 
+import base64
 import http.client
 import json
 import os
@@ -142,6 +143,7 @@ class Bridge:
             headers["mcp-session-id"] = self._session
         if self._protocol:
             headers["mcp-protocol-version"] = self._protocol
+        headers.update(_own_headers(message))
         request = urllib.request.Request(self._url, data=json.dumps(message).encode("utf-8"), headers=headers, method="POST")
         return _ask(request, self._timeout)
 
@@ -181,6 +183,36 @@ def _ask(request: urllib.request.Request, timeout: float) -> Any:
         return _opener.open(request, timeout=timeout)
     except urllib.error.HTTPError as error:
         return error
+
+
+#: Where a message of these methods names what it asks for.
+_NAMED = {"tools/call": "name", "prompts/get": "name", "resources/read": "uri"}
+
+
+def _own_headers(message: Any) -> Dict[str, str]:
+    """What a message says of itself, for its headers.
+
+    Since the revision of 2026-07-28 there is no handshake: every message says its version, and the server refuses it when
+    the headers do not repeat what it says. Older messages have no version of their own and get no headers here.
+    """
+    params = message.get("params") if isinstance(message, dict) else None
+    meta = params.get("_meta") if isinstance(params, dict) else None
+    version = meta.get("io.modelcontextprotocol/protocolVersion") if isinstance(meta, dict) else None
+    method = message.get("method") if isinstance(message, dict) else None
+    if not isinstance(params, dict) or not isinstance(version, str) or not isinstance(method, str):
+        return {}
+    headers = {"mcp-protocol-version": version, "mcp-method": method}
+    name = params.get(_NAMED.get(method, ""))
+    if isinstance(name, str):
+        headers["mcp-name"] = _header_text(name)
+    return headers
+
+
+def _header_text(text: str) -> str:
+    """A text as a header may carry it: what is not plain ASCII goes in Base64, between the marks of the specification."""
+    if re.match(r"[\x21-\x7e]([\x20-\x7e]*[\x21-\x7e])?\Z", text) and not re.match(r"=\?base64\?.*\?=\Z", text):
+        return text
+    return "=?base64?%s?=" % base64.b64encode(text.encode("utf-8")).decode("ascii")
 
 
 def _as_list(message: Any) -> List[Message]:

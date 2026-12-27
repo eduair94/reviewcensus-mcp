@@ -96,6 +96,7 @@ export async function bridge(options: BridgeOptions): Promise<void> {
           accept: 'application/json, text/event-stream',
           ...(session ? { 'mcp-session-id': session } : {}),
           ...(protocol ? { 'mcp-protocol-version': protocol } : {}),
+          ...ownHeaders(message),
         },
         body: JSON.stringify(message),
       });
@@ -167,6 +168,33 @@ const asList = <T>(value: T | T[]): T[] => (Array.isArray(value) ? value : [valu
 
 const isObject = (value: unknown): boolean => typeof value === 'object' && value !== null;
 
+/** Where a message of these methods names what it asks for. */
+const NAMED: Record<string, string> = { 'tools/call': 'name', 'prompts/get': 'name', 'resources/read': 'uri' };
+
+/**
+ * Since the revision of 2026-07-28 there is no handshake: every message says its version, and the server refuses it when
+ * the headers do not repeat what it says. Older messages have no version of their own and get no headers here.
+ */
+function ownHeaders(message: RpcMessage | RpcMessage[]): Record<string, string> {
+  if (Array.isArray(message) || typeof message.method !== 'string') return {};
+  const version = (message.params?._meta as Record<string, unknown> | undefined)?.[
+    'io.modelcontextprotocol/protocolVersion'
+  ];
+  if (typeof version !== 'string') return {};
+  const name = message.params?.[NAMED[message.method] ?? ''];
+  return {
+    'mcp-protocol-version': version,
+    'mcp-method': message.method,
+    ...(typeof name === 'string' ? { 'mcp-name': headerText(name) } : {}),
+  };
+}
+
+/** A text as a header may carry it: what is not plain ASCII goes in Base64, between the marks of the specification. */
+function headerText(text: string): string {
+  const plain = /^[\x21-\x7e]([\x20-\x7e]*[\x21-\x7e])?$/.test(text) && !/^=\?base64\?.*\?=$/.test(text);
+  return plain ? text : `=?base64?${Buffer.from(text).toString('base64')}?=`;
+}
+
 /** Ids of the messages that need an answer. */
 const requestIds = (message: RpcMessage | RpcMessage[]): Array<string | number> =>
   asList(message).flatMap((one) => (typeof one.method === 'string' && one.id != null ? [one.id] : []));
@@ -211,8 +239,18 @@ async function* eventData(body: ReadableStream<Uint8Array>): AsyncGenerator<stri
 function readableError(text: string): string {
   const body = parse(text) as Record<string, unknown> | null;
   const nested = body?.error as { message?: unknown } | string | undefined;
-  const found = [body?.message, typeof nested === 'object' ? nested?.message : nested].find((value) => typeof value === 'string');
-  return (found as string | undefined) ?? (text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200) || 'no details');
+  const found = [body?.message, typeof nested === 'object' ? nested?.message : nested].find(
+    (value) => typeof value === 'string',
+  );
+  return (
+    (found as string | undefined) ??
+    (text
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 200) ||
+      'no details')
+  );
 }
 
 function reason(error: unknown): string {
@@ -246,7 +284,12 @@ export function help(app: LocalApp): string {
 }
 
 /** Read the balance and usage of the key. Resolves the exit code. */
-async function usage(app: LocalApp, key: string | undefined, days: string | undefined, headers: Record<string, string>): Promise<number> {
+async function usage(
+  app: LocalApp,
+  key: string | undefined,
+  days: string | undefined,
+  headers: Record<string, string>,
+): Promise<number> {
   if (!key) {
     process.stderr.write(`Put your key in ${app.keyEnv[0]}. Get one at ${app.keyUrl}\n`);
     return 1;
@@ -278,13 +321,21 @@ export async function runCli(app: LocalApp, args: string[] = process.argv.slice(
     process.stderr.write(`${problem}\n`);
     return 1;
   }
-  const headers: Record<string, string> = { 'user-agent': `${app.name}/${app.version}`, ...(key ? { [app.keyHeader]: key } : {}) };
+  const headers: Record<string, string> = {
+    'user-agent': `${app.name}/${app.version}`,
+    ...(key ? { [app.keyHeader]: key } : {}),
+  };
 
   if (command === 'mcp') {
     if (!key) process.stderr.write(`${app.name}: no key in ${app.keyEnv[0]}. Get one at ${app.keyUrl}\n`);
     // The app closed: nobody reads the answers any more.
     process.stdout.on('error', () => process.exit(0));
-    await bridge({ url: app.mcpUrl, headers, input: process.stdin, write: (line) => process.stdout.write(`${line}\n`) });
+    await bridge({
+      url: app.mcpUrl,
+      headers,
+      input: process.stdin,
+      write: (line) => process.stdout.write(`${line}\n`),
+    });
     return 0;
   }
   if (command === 'usage') return usage(app, key, args[1], headers);

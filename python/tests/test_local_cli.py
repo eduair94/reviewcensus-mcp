@@ -117,6 +117,21 @@ def test_handshake_goes_first_and_the_session_is_kept(server):
     assert written[1]["result"]["params"]["q"] == "ñandú\u2028fin"
 
 
+def test_a_message_without_a_handshake_repeats_itself_in_the_headers(server):
+    url, seen = server
+    meta = {"io.modelcontextprotocol/protocolVersion": "2026-07-28"}
+    named = {1: ("server/discover", {}), 2: ("tools/call", {"name": "reviews"}), 3: ("resources/read", {"uri": "file:///ñ"}), 4: ("prompts/get", {"name": "=?base64?YQ==?="})}
+    run(url, *[call(n, method, _meta=meta, **params) for n, (method, params) in named.items()], call(5))
+    sent = {message["id"]: tuple(headers.get(name) for name in ("mcp-protocol-version", "mcp-method", "mcp-name")) for message, headers in seen}
+    assert sent == {
+        1: ("2026-07-28", "server/discover", None),
+        2: ("2026-07-28", "tools/call", "reviews"),
+        3: ("2026-07-28", "resources/read", "=?base64?ZmlsZTovLy/DsQ==?="),
+        4: ("2026-07-28", "prompts/get", "=?base64?PT9iYXNlNjQ/WVE9PT89?="),
+        5: (None, None, None),
+    }
+
+
 def test_every_message_of_an_event_stream(server):
     assert [m.get("method", m.get("id")) for m in run(server[0], call(1, "events"))] == ["notifications/progress", 1]
 

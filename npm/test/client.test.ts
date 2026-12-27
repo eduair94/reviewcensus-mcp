@@ -103,6 +103,48 @@ describe('requests', () => {
     expect(calls).toHaveLength(1);
   });
 
+  it('are repeated when the connection did not open, and only then', async () => {
+    vi.useFakeTimers();
+    const failed = (code: string) => new TypeError('fetch failed', { cause: Object.assign(new Error(code), { code }) });
+    const closed = client([failed('ECONNREFUSED'), failed('EAI_AGAIN'), json({})]);
+    const answer = closed.api.categories();
+    await vi.advanceTimersByTimeAsync(5_000);
+    await expect(answer).resolves.toEqual({});
+    expect(closed.calls).toHaveLength(3);
+    for (const code of ['UND_ERR_SOCKET', 'ECONNRESET']) {
+      const dropped = client([failed(code), json({})]);
+      await expect(dropped.api.categories()).rejects.toMatchObject({ code: 'network' });
+      expect(dropped.calls).toHaveLength(1);
+    }
+  });
+
+  it('are repeated after a 503, which is free, and after no other error of a server', async () => {
+    vi.useFakeTimers();
+    const busy = client([json({}, 503), json({})]);
+    const answer = busy.api.categories();
+    await vi.advanceTimersByTimeAsync(5_000);
+    await expect(answer).resolves.toEqual({});
+    for (const status of [500, 502, 504]) {
+      const broken = client([new Response('<html>', { status }), json({})]);
+      await expect(broken.api.categories()).rejects.toMatchObject({ status });
+      expect(broken.calls).toHaveLength(1);
+    }
+  });
+
+  it('are not repeated when the time runs out, whatever name the error has', async () => {
+    // Node before 18.13 rejects with an AbortError.
+    let asked = 0;
+    const fetch = (_url: string, init: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        asked += 1;
+        init.signal?.addEventListener('abort', () =>
+          reject(new DOMException('This operation was aborted', 'AbortError')),
+        );
+      });
+    await expect(client([], { fetch, timeoutMs: 20 }).api.categories()).rejects.toMatchObject({ code: 'timeout' });
+    expect(asked).toBe(1);
+  });
+
   it('stop at once when the caller aborts while it waits', async () => {
     const { api, calls } = client([json({}, 503, { 'retry-after': '30' })]);
     const controller = new AbortController();
@@ -118,11 +160,13 @@ describe('requests', () => {
     expect(calls).toHaveLength(1);
   });
 
-  it('are not repeated when a good answer is cut on the way', async () => {
+  it('are not repeated when an answer is cut on the way, because it may have been counted', async () => {
     const cut = () => new ReadableStream({ start: (stream) => stream.error(new Error('socket closed')) });
-    const good = client([new Response(cut())]);
-    await expect(good.api.categories()).rejects.toMatchObject({ code: 'network', status: 200 });
-    expect(good.calls).toHaveLength(1);
+    for (const status of [200, 404, 503]) {
+      const { api, calls } = client([new Response(cut(), { status })]);
+      await expect(api.categories()).rejects.toMatchObject({ code: 'network', status });
+      expect(calls).toHaveLength(1);
+    }
   });
 
   it('say that the time ran out also when half of the answer arrived', async () => {

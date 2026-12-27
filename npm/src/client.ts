@@ -40,7 +40,10 @@ export interface ReviewCensusOptions {
   baseUrl?: string;
   /** Longest wait for one answer, in milliseconds. Default 60000: most pages are read at that moment. */
   timeoutMs?: number;
-  /** Times a request is repeated when the API is busy or does not answer. Default 2. A refused one is not counted. */
+  /**
+   * Times a request is repeated when the API is busy or cannot be reached. Default 2.
+   * One that may have been counted is never repeated.
+   */
   retries?: number;
   fetch?: Fetch;
 }
@@ -213,41 +216,45 @@ export class ReviewCensus {
       if (value !== undefined) url.searchParams.set(name, String(value));
     for (let attempt = 0; ; attempt += 1) {
       const last = attempt >= this.#retries;
+      const timeout = AbortSignal.timeout(this.#timeoutMs);
       let wait = 500 * 2 ** attempt;
+      let status: number | undefined;
       try {
-        const response = await this.#ask(url.toString(), options.signal);
-        const text = await response.text().catch((cause: Error) => {
-          // A good answer that breaks on the way was counted already: asking again would count twice.
-          if (!response.ok || options.signal?.aborted || cause.name === 'TimeoutError') throw cause;
-          throw new ReviewCensusError('The answer of the API broke on the way.', 'network', response.status, { cause });
-        });
+        const response = await this.#ask(url.toString(), options.signal ? anySignal(options.signal, timeout) : timeout);
+        status = response.status;
+        const text = await response.text();
         const left = response.headers.get('x-requests-left');
         if (left !== null) this.requestsLeft = Number(left);
         if (response.ok) return parsed(text) as T;
-        // Without retry-after, 429 means that the key has no requests left.
+        // Only 503 and a 429 that says when to come back are sure to be free. Without retry-after, 429 means that the key
+        // has no requests left.
         const seconds = Number(response.headers.get('retry-after') ?? Number.NaN);
-        if (last || !(response.status >= 500 || (response.status === 429 && seconds >= 0))) {
-          throw refusal(response.status, text);
-        }
+        if (last || !(status === 503 || (status === 429 && seconds >= 0))) throw refusal(status, text);
         if (seconds >= 0) wait = Math.min(seconds, 60) * 1000;
-      } catch (error) {
-        if (error instanceof ReviewCensusError || options.signal?.aborted) throw error;
-        const timeout = error instanceof Error && error.name === 'TimeoutError';
-        const reason = timeout ? `No answer in ${this.#timeoutMs} ms` : `Could not reach the API: ${String(error)}`;
-        if (last || timeout)
-          throw new ReviewCensusError(reason, timeout ? 'timeout' : 'network', undefined, { cause: error });
+      } catch (cause) {
+        if (cause instanceof ReviewCensusError || options.signal?.aborted) throw cause;
+        // Asked of the signal and not of the error, which has another name before Node 18.13.
+        if (timeout.aborted)
+          throw new ReviewCensusError(`No answer in ${this.#timeoutMs} ms`, 'timeout', status, { cause });
+        // Once the request left, the API may have counted it: asking again would count twice.
+        if (last || !neverSent(cause)) {
+          const reason =
+            status === undefined
+              ? `Could not reach the API: ${String(cause)}`
+              : 'The answer of the API broke on the way.';
+          throw new ReviewCensusError(reason, 'network', status, { cause });
+        }
       }
       await sleep(wait, options.signal);
     }
   }
 
-  #ask(url: string, signal?: AbortSignal): Promise<Response> {
-    const timeout = AbortSignal.timeout(this.#timeoutMs);
+  #ask(url: string, signal: AbortSignal): Promise<Response> {
     return this.#fetch(url, {
       // The API never redirects. Following one would send the key to another address.
       redirect: 'error',
       headers: { accept: 'application/json', 'x-api-key': this.#key, 'user-agent': `reviewcensus-npm/${VERSION}` },
-      signal: signal ? anySignal(signal, timeout) : timeout,
+      signal,
     });
   }
 }
@@ -264,6 +271,12 @@ export function companyDomain(domainOrUrl: string): string {
     throw new ReviewCensusError('That is not the website of a company, such as nike.com.', 'config');
   }
   return domain;
+}
+
+/** Whether the connection did not even open, so the API cannot have counted the request. */
+function neverSent(error: unknown): boolean {
+  const { code } = ((error as Error | undefined)?.cause ?? {}) as { code?: string };
+  return ['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'UND_ERR_CONNECT_TIMEOUT'].includes(code ?? '');
 }
 
 /** The JSON of a good answer. It was counted already, so a broken one is an error and not a reason to ask again. */
