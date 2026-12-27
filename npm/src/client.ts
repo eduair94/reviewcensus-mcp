@@ -217,15 +217,13 @@ export class ReviewCensus {
     for (let attempt = 0; ; attempt += 1) {
       const last = attempt >= this.#retries;
       const timeout = AbortSignal.timeout(this.#timeoutMs);
+      const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
       let wait = 500 * 2 ** attempt;
       let status: number | undefined;
       try {
-        const response = await this.#ask(
-          url.toString(),
-          options.signal ? AbortSignal.any([options.signal, timeout]) : timeout,
-        );
+        const response = await this.#ask(url.toString(), signal);
         status = response.status;
-        const text = await response.text();
+        const text = await unlessAborted(response.text(), signal);
         const left = response.headers.get('x-requests-left');
         if (left !== null) this.requestsLeft = Number(left);
         if (response.ok) return parsed(text) as T;
@@ -274,6 +272,15 @@ export function companyDomain(domainOrUrl: string): string {
     throw new ReviewCensusError('That is not the website of a company, such as nike.com.', 'config');
   }
   return domain;
+}
+
+/** The answer of `work`, or the reason of the signal: Node 22 can forget the signal while the body of an answer arrives. */
+function unlessAborted<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) reject(signal.reason);
+    signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+    work.then(resolve, reject);
+  });
 }
 
 /** Whether the connection did not even open, so the API cannot have counted the request. */

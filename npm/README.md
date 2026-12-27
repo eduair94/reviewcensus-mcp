@@ -12,8 +12,8 @@ client and a local MCP server, and no dependencies. The same for Python: [`revie
 npx -y reviewcensus mcp
 ```
 
-It works without a key, with five shortened reviews per answer, people and contacts hidden, and 100 questions a day. Put your
-key in `REVIEWCENSUS_KEY` for the rest.
+It works without a key, with five shortened reviews per answer, people and contacts hidden, and 30 questions in 15
+minutes, 100 a day. Put your key in `REVIEWCENSUS_KEY` for the rest.
 
 **Claude Code**
 
