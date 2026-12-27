@@ -38,6 +38,20 @@ curl -X POST https://api.reviewcensus.com/mcp \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"trustpilot_reviews_count","arguments":{"domain":"nike.com"}}}'
 ```
 
+## Buying requests
+
+`GET https://reviewcensus.com/api/agent` has the packs, their prices and the steps. The user agrees to the price first and pays
+on the page of the answer.
+
+```bash
+curl -X POST https://reviewcensus.com/api/agent/orders -H "content-type: application/json" \
+  -d '{"requests":10000,"email":"USER_EMAIL","payWith":"paypal"}'
+curl -X POST https://reviewcensus.com/api/agent/orders/status -H "content-type: application/json" \
+  -d '{"orderId":"ORDER_ID","token":"TOKEN"}'
+```
+
+The first gives `orderId`, `token`, `amount` and `payUrl`; the second, every 10 seconds, gives `apiKey` once `status` is `paid`.
+
 ## Errors
 
 Refusals look like `{"error":{"code":"key","message":"..."}}`.

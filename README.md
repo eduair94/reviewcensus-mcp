@@ -91,6 +91,14 @@ payment without a subscription; see [pricing](https://reviewcensus.com/pricing).
 claude mcp add --transport http trustpilot https://api.reviewcensus.com/mcp --header "x-api-key: YOUR_KEY"
 ```
 
+## Let your assistant buy the requests
+
+When a task needs more than there is, your assistant can buy a pack and you only pay. It tells you the pack and the price, and
+when you agree it gives you a PayPal or crypto payment page. Once you paid, it goes on with the task in the same conversation:
+no key to copy and nothing to set up again. The key also arrives in your email. Packs bought this way do not renew.
+
+Programs without MCP do the same over HTTP: <https://reviewcensus.com/api/agent> has the packs and the steps.
+
 ## Tools
 
 | Tool | What it returns |
