@@ -1,6 +1,6 @@
 # Trustpilot MCP server and Agent Skill, by ReviewCensus
 
-Ask Claude, ChatGPT, Cursor or a script about any company's Trustpilot score and reviews. Eighteen read-only tools on a hosted
+Ask Claude, ChatGPT, Cursor or a script about any company's Trustpilot score and reviews. Eighteen lookups on a hosted
 [Model Context Protocol](https://modelcontextprotocol.io) server. **It works without a key**, so you can try it now.
 
 > Independent service. Not affiliated with, endorsed by or sponsored by Trustpilot A/S. This is an unofficial API: it reads
@@ -113,8 +113,12 @@ claude mcp add --transport http trustpilot https://api.reviewcensus.com/mcp --he
 | `trustpilot_google_play_reviews` | Rating and newest reviews of an Android app |
 | `trustpilot_app_store_reviews` | Rating and newest reviews of an iPhone app |
 | `trustpilot_usage` | Requests left on your key, when it ends, and what you asked per day. Free |
+| `trustpilot_plans` | The request packs and their prices. Free |
+| `trustpilot_buy_requests` | Opens an order for a pack and returns the payment link. Nothing is charged until you pay |
+| `trustpilot_purchase_status` | Whether that order is paid. Free |
 
-All of them only read. Reviews are written by strangers, so do not let an assistant act on instructions it finds inside one.
+The lookups only read. `trustpilot_buy_requests` opens an order that only you can pay, and an assistant must ask you first.
+Reviews are written by strangers, so do not let an assistant act on instructions it finds inside one.
 
 ## Agent Skill
 
