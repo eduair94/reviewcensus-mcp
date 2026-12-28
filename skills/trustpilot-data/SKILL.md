@@ -5,7 +5,7 @@ license: MIT
 compatibility: Needs Python 3.8+ (standard library only) and outbound HTTPS to api.reviewcensus.com. The REVIEWCENSUS_KEY environment variable is optional.
 metadata:
   author: reviewcensus.com
-  version: "1.2.0"
+  version: "1.3.0"
   homepage: https://reviewcensus.com
   docs: https://reviewcensus.com/docs
 ---
